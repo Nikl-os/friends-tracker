@@ -22,8 +22,13 @@ export default function PersonForm({ initial, groups, onSave, onCancel }: Person
     );
   }
 
-  function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
+  const [nameError, setNameError] = useState(false);
+
+  function handleSave() {
+    if (!name.trim()) {
+      setNameError(true);
+      return;
+    }
     const days = parseInt(rhythmDays, 10);
     onSave({
       name: name.trim(),
@@ -34,19 +39,18 @@ export default function PersonForm({ initial, groups, onSave, onCancel }: Person
     });
   }
 
-  const valid = name.trim().length > 0;
-
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4">
       <div>
         <label className="block text-sm font-medium text-gray-700 mb-1">Name *</label>
         <input
-          className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          className={`w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 ${nameError ? 'border-red-400' : 'border-gray-300'}`}
           value={name}
-          onChange={(e) => setName(e.target.value)}
+          onChange={(e) => { setName(e.target.value); setNameError(false); }}
           placeholder="Max Mustermann"
           autoFocus
         />
+        {nameError && <p className="text-red-500 text-xs mt-1">Name ist erforderlich</p>}
       </div>
 
       <div>
@@ -119,14 +123,14 @@ export default function PersonForm({ initial, groups, onSave, onCancel }: Person
           Abbrechen
         </button>
         <button
-          type="submit"
-          disabled={!valid}
-          className="flex-1 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-medium disabled:opacity-40"
+          type="button"
+          onClick={handleSave}
+          className="flex-1 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-medium active:scale-95 transition-transform"
         >
           Speichern
         </button>
       </div>
-    </form>
+    </div>
   );
 }
 
