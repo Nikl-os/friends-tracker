@@ -1,5 +1,4 @@
 import { useEffect } from 'react';
-import { X } from 'lucide-react';
 
 interface ModalProps {
   title: string;
@@ -9,35 +8,53 @@ interface ModalProps {
 
 export default function Modal({ title, onClose, children }: ModalProps) {
   useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
+    const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     document.addEventListener('keydown', handler);
     return () => document.removeEventListener('keydown', handler);
   }, [onClose]);
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-end justify-center bg-black/40"
+      className="fixed inset-0 z-[100] flex items-end justify-center"
+      style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(8px)' }}
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
       <div
-        className="w-full max-w-lg bg-white rounded-t-2xl flex flex-col"
-        style={{ maxHeight: '85dvh' }}
+        className="w-full max-w-lg flex flex-col rounded-sheet"
+        style={{
+          background: 'var(--surface)',
+          border: '1px solid var(--border)',
+          maxHeight: '85dvh',
+        }}
       >
-        {/* Fixed header */}
-        <div className="flex items-center justify-between px-4 pt-4 pb-3 border-b border-gray-100 flex-shrink-0">
-          <h2 className="text-base font-semibold text-gray-900">{title}</h2>
+        {/* Drag handle */}
+        <div className="flex justify-center pt-3 pb-1 flex-shrink-0">
+          <div
+            className="w-9 h-[4px] rounded-full"
+            style={{ background: 'var(--border-strong)' }}
+          />
+        </div>
+
+        {/* Header */}
+        <div
+          className="flex items-center justify-between px-5 pb-3 pt-1 flex-shrink-0"
+          style={{ borderBottom: '1px solid var(--border)' }}
+        >
+          <h2 className="text-[17px] font-semibold" style={{ color: 'var(--fg)' }}>
+            {title}
+          </h2>
           <button
             onClick={onClose}
-            className="p-1 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100"
+            className="text-[15px] font-medium transition-opacity active:opacity-60"
+            style={{ color: 'var(--fg-2)' }}
           >
-            <X size={20} />
+            Schliessen
           </button>
         </div>
+
         {/* Scrollable content */}
         <div
-          className="p-4 overflow-y-auto flex-1"
+          className="px-5 py-5 overflow-y-auto flex-1"
           style={{ WebkitOverflowScrolling: 'touch' } as React.CSSProperties}
         >
           {children}

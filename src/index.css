@@ -2,29 +2,178 @@
 @tailwind components;
 @tailwind utilities;
 
-@layer base {
-  html {
-    -webkit-tap-highlight-color: transparent;
-  }
+/* ─── Design Tokens ─── */
+:root {
+  /* Surfaces */
+  --bg:           #000000;
+  --surface:      #111111;
+  --surface-2:    #1C1C1E;
+  --border:       rgba(255, 255, 255, 0.07);
+  --border-strong: rgba(255, 255, 255, 0.14);
 
-  body {
-    @apply bg-gray-50 text-gray-900 antialiased;
-    /* Prevent overscroll bounce on iOS */
-    overscroll-behavior: none;
-  }
+  /* Text */
+  --fg:           #FFFFFF;
+  --fg-2:         rgba(255, 255, 255, 0.50);
+  --fg-3:         rgba(255, 255, 255, 0.28);
 
-  * {
-    -webkit-font-smoothing: antialiased;
+  /* Accent */
+  --accent:       #FFFFFF;
+  --accent-bg:    rgba(255, 255, 255, 0.10);
+
+  /* Status – iOS system palette */
+  --green:        #30D158;
+  --green-bg:     rgba(48, 209, 88,  0.14);
+  --yellow:       #FFD60A;
+  --yellow-bg:    rgba(255, 214, 10, 0.14);
+  --red:          #FF453A;
+  --red-bg:       rgba(255, 69,  58, 0.14);
+
+  /* Nav */
+  --nav-bg:       rgba(0, 0, 0, 0.82);
+  --nav-height:   64px;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg:           #F2F2F7;
+    --surface:      #FFFFFF;
+    --surface-2:    #E5E5EA;
+    --border:       rgba(0, 0, 0, 0.07);
+    --border-strong: rgba(0, 0, 0, 0.14);
+    --fg:           #000000;
+    --fg-2:         rgba(0, 0, 0, 0.50);
+    --fg-3:         rgba(0, 0, 0, 0.28);
+    --accent:       #000000;
+    --accent-bg:    rgba(0, 0, 0, 0.07);
+    --green:        #34C759;
+    --green-bg:     rgba(52, 199, 89,  0.12);
+    --yellow:       #FF9F0A;
+    --yellow-bg:    rgba(255, 159, 10, 0.12);
+    --red:          #FF3B30;
+    --red-bg:       rgba(255, 59,  48, 0.12);
+    --nav-bg:       rgba(242, 242, 247, 0.90);
   }
 }
 
-@layer utilities {
-  .pb-safe {
-    padding-bottom: max(env(safe-area-inset-bottom), 0.5rem);
+/* ─── Base ─── */
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    color-scheme: dark light;
   }
 
+  body {
+    background-color: var(--bg);
+    color: var(--fg);
+    font-family: -apple-system, "SF Pro Display", system-ui, sans-serif;
+    overscroll-behavior: none;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Prevent iOS auto-zoom on inputs */
+  input, textarea, select {
+    font-size: 16px;
+    background: var(--surface-2);
+    color: var(--fg);
+    border: 1px solid var(--border-strong);
+    border-radius: 12px;
+    padding: 12px 14px;
+    width: 100%;
+    outline: none;
+    transition: border-color 0.15s;
+    -webkit-appearance: none;
+  }
+
+  input:focus, textarea:focus, select:focus {
+    border-color: var(--accent);
+  }
+
+  input::placeholder, textarea::placeholder {
+    color: var(--fg-3);
+  }
+
+  textarea {
+    resize: none;
+  }
+
+  /* Date input – fix dark mode on Chrome */
+  input[type="date"]::-webkit-calendar-picker-indicator {
+    filter: invert(0.6);
+  }
+}
+
+/* ─── Components ─── */
+@layer components {
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: var(--bg);
+    font-weight: 600;
+    border-radius: 14px;
+    padding: 14px 20px;
+    font-size: 15px;
+    transition: opacity 0.15s, transform 0.1s;
+    width: 100%;
+    text-align: center;
+  }
+
+  .btn-primary:active {
+    transform: scale(0.97);
+    opacity: 0.85;
+  }
+
+  .btn-ghost {
+    background: var(--surface-2);
+    color: var(--fg);
+    font-weight: 500;
+    border-radius: 14px;
+    padding: 14px 20px;
+    font-size: 15px;
+    transition: opacity 0.15s, transform 0.1s;
+    width: 100%;
+    text-align: center;
+  }
+
+  .btn-ghost:active {
+    transform: scale(0.97);
+    opacity: 0.75;
+  }
+
+  .label {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--fg-2);
+    margin-bottom: 6px;
+    display: block;
+  }
+}
+
+/* ─── Utilities ─── */
+@layer utilities {
+  .text-fg   { color: var(--fg); }
+  .text-fg2  { color: var(--fg-2); }
+  .text-fg3  { color: var(--fg-3); }
+  .bg-surface { background: var(--surface); }
+  .bg-surface-2 { background: var(--surface-2); }
+
+  .pt-safe {
+    padding-top: env(safe-area-inset-top);
+  }
+  .pb-safe {
+    padding-bottom: max(env(safe-area-inset-bottom), 8px);
+  }
+  /* Space below content to clear the fixed nav */
   .mb-nav {
-    /* Space for bottom nav + safe area */
-    margin-bottom: calc(4rem + env(safe-area-inset-bottom));
+    padding-bottom: calc(var(--nav-height) + env(safe-area-inset-bottom) + 16px);
+  }
+
+  /* Thin hairline divider */
+  .divider {
+    border-bottom: 1px solid var(--border);
   }
 }

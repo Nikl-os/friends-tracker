@@ -8,7 +8,7 @@ import Settings from './pages/Settings';
 
 export default function App() {
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen" style={{ background: 'var(--bg)' }}>
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/log" element={<Log />} />
