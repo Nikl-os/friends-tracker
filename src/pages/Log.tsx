@@ -3,18 +3,24 @@ import { useNavigate } from 'react-router-dom';
 import { Check, Handshake, Phone, MessageCircle } from 'lucide-react';
 import { useStore } from '../lib/store';
 import type { MeetingType } from '../lib/types';
-import { MEETING_TYPE_LABELS } from '../lib/types';
 import { todayISO } from '../lib/utils';
+import { getScore, getScoreColor } from '../lib/score';
 
-const MEETING_ICONS = {
-  getroffen: Handshake,
-  telefoniert: Phone,
-  geschrieben: MessageCircle,
-} as const;
+const TYPES: { key: MeetingType; label: string; Icon: React.ElementType }[] = [
+  { key: 'getroffen',  label: 'Getroffen',  Icon: Handshake },
+  { key: 'telefoniert', label: 'Telefoniert', Icon: Phone },
+  { key: 'geschrieben', label: 'Geschrieben', Icon: MessageCircle },
+];
+
+const STATUS_COLOR: Record<string, string> = {
+  green:  'var(--green)',
+  yellow: 'var(--yellow)',
+  red:    'var(--red)',
+};
 
 export default function Log() {
   const navigate = useNavigate();
-  const { groups, persons, addMeeting } = useStore();
+  const { groups, persons, meetings, addMeeting } = useStore();
 
   const [filterGroupId, setFilterGroupId] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -25,6 +31,11 @@ export default function Log() {
   const filtered = filterGroupId
     ? persons.filter((p) => p.groupIds.includes(filterGroupId))
     : persons;
+
+  // Sort overdue first
+  const sorted = [...filtered].sort(
+    (a, b) => getScore(b, meetings) - getScore(a, meetings)
+  );
 
   function toggle(id: string) {
     setSelectedIds((prev) => {
@@ -46,124 +57,201 @@ export default function Log() {
   }
 
   return (
-    <div className="pb-nav flex flex-col h-screen">
-      {/* Header */}
-      <div className="bg-white border-b border-gray-100 px-4 pt-12 pb-3 flex-shrink-0">
-        <h1 className="text-xl font-bold text-gray-900">Schnell-Log</h1>
+    <div
+      className="flex flex-col"
+      style={{
+        height: '100dvh',
+        paddingTop: 'max(env(safe-area-inset-top), 52px)',
+        paddingBottom: 'calc(var(--nav-height) + max(env(safe-area-inset-bottom), 6px))',
+        background: 'var(--bg)',
+      }}
+    >
+      {/* ── Header ── */}
+      <div className="px-5 pb-3 flex-shrink-0">
+        <h1 className="text-[28px] font-bold" style={{ color: 'var(--fg)' }}>
+          Schnell-Log
+        </h1>
 
-        {/* Group filter */}
+        {/* Group filter chips */}
         {groups.length > 0 && (
-          <div className="flex gap-2 mt-3 overflow-x-auto pb-1">
-            <button
-              onClick={() => setFilterGroupId(null)}
-              className={`flex-shrink-0 text-xs px-3 py-1.5 rounded-full font-medium border transition-colors ${
-                filterGroupId === null
-                  ? 'bg-indigo-600 text-white border-indigo-600'
-                  : 'text-gray-600 border-gray-300 bg-white'
-              }`}
-            >
+          <div
+            className="flex gap-2 mt-3 overflow-x-auto -mx-5 px-5"
+            style={{ scrollbarWidth: 'none' }}
+          >
+            <Chip active={filterGroupId === null} onClick={() => setFilterGroupId(null)}>
               Alle
-            </button>
+            </Chip>
             {groups.map((g) => (
-              <button
+              <Chip
                 key={g.id}
+                active={filterGroupId === g.id}
+                color={g.color}
                 onClick={() => setFilterGroupId(filterGroupId === g.id ? null : g.id)}
-                className={`flex-shrink-0 text-xs px-3 py-1.5 rounded-full font-medium border transition-colors ${
-                  filterGroupId === g.id ? 'text-white border-transparent' : 'text-gray-600 border-gray-300 bg-white'
-                }`}
-                style={filterGroupId === g.id ? { backgroundColor: g.color } : {}}
               >
                 {g.emoji} {g.name}
-              </button>
+              </Chip>
             ))}
           </div>
         )}
       </div>
 
-      {/* Person list */}
-      <div className="flex-1 overflow-y-auto px-4 py-2">
-        {filtered.length === 0 ? (
-          <p className="text-gray-400 text-sm py-8 text-center">Keine Personen vorhanden</p>
+      {/* ── Person list (scrollable) ── */}
+      <div
+        className="flex-1 overflow-y-auto px-5"
+        style={{ WebkitOverflowScrolling: 'touch' } as React.CSSProperties}
+      >
+        {sorted.length === 0 ? (
+          <p className="py-10 text-center text-[15px]" style={{ color: 'var(--fg-3)' }}>
+            Keine Personen vorhanden
+          </p>
         ) : (
-          filtered.map((p) => {
+          sorted.map((p, i) => {
             const selected = selectedIds.has(p.id);
+            const score = getScore(p, meetings);
+            const colorKey = getScoreColor(score);
+            const statusColor = STATUS_COLOR[colorKey];
+            const personGroups = groups.filter((g) => p.groupIds.includes(g.id));
+
             return (
               <button
                 key={p.id}
                 onClick={() => toggle(p.id)}
-                className={`w-full flex items-center gap-3 py-3 border-b border-gray-100 last:border-0 text-left transition-colors ${
-                  selected ? 'bg-indigo-50' : ''
-                }`}
+                className="w-full flex items-center gap-4 py-3.5 text-left transition-colors active:opacity-70"
+                style={{
+                  borderBottom: i < sorted.length - 1 ? '1px solid var(--border)' : 'none',
+                  background: selected ? 'rgba(255,255,255,0.04)' : 'transparent',
+                  borderRadius: selected ? 12 : 0,
+                }}
               >
+                {/* Status dot */}
                 <div
-                  className={`w-6 h-6 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition-colors ${
-                    selected ? 'bg-indigo-600 border-indigo-600' : 'border-gray-300'
-                  }`}
-                >
-                  {selected && <Check size={14} strokeWidth={3} className="text-white" />}
+                  className="w-[7px] h-[7px] rounded-full flex-shrink-0"
+                  style={{ backgroundColor: statusColor }}
+                />
+
+                {/* Name + groups */}
+                <div className="flex-1 min-w-0">
+                  <p
+                    className="text-[16px] font-semibold leading-snug truncate"
+                    style={{ color: 'var(--fg)' }}
+                  >
+                    {p.name}
+                  </p>
+                  {personGroups.length > 0 && (
+                    <p className="text-[13px] mt-0.5 truncate" style={{ color: 'var(--fg-2)' }}>
+                      {personGroups.map((g) => `${g.emoji} ${g.name}`).join(' · ')}
+                    </p>
+                  )}
                 </div>
-                <span className={`font-medium ${selected ? 'text-indigo-700' : 'text-gray-900'}`}>
-                  {p.name}
-                </span>
+
+                {/* Checkmark */}
+                <div
+                  className="w-6 h-6 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition-all"
+                  style={
+                    selected
+                      ? { background: 'var(--accent)', borderColor: 'var(--accent)' }
+                      : { background: 'transparent', borderColor: 'var(--border-strong)' }
+                  }
+                >
+                  {selected && (
+                    <Check size={13} strokeWidth={3} style={{ color: 'var(--bg)' }} />
+                  )}
+                </div>
               </button>
             );
           })
         )}
       </div>
 
-      {/* Bottom form */}
+      {/* ── Bottom form (fixed height, never scrolls away) ── */}
       <div
-        className="bg-white border-t border-gray-200 px-4 pt-4 pb-4 flex-shrink-0"
-        style={{ paddingBottom: 'max(env(safe-area-inset-bottom), 1rem)' }}
+        className="flex-shrink-0 px-5 pt-4"
+        style={{ borderTop: '1px solid var(--border)' }}
       >
         {/* Type selector */}
         <div className="flex gap-2 mb-3">
-          {(Object.keys(MEETING_TYPE_LABELS) as MeetingType[]).map((t) => {
-            const Icon = MEETING_ICONS[t];
-            return (
-              <button
-                key={t}
-                onClick={() => setType(t)}
-                className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl border text-sm font-medium transition-colors ${
-                  type === t
-                    ? 'bg-indigo-600 text-white border-indigo-600'
-                    : 'text-gray-600 border-gray-300 bg-white'
-                }`}
-              >
-                <Icon size={15} />
-                {MEETING_TYPE_LABELS[t]}
-              </button>
-            );
-          })}
+          {TYPES.map(({ key, label, Icon }) => (
+            <button
+              key={key}
+              onClick={() => setType(key)}
+              className="flex-1 flex flex-col items-center gap-1 py-2.5 rounded-[14px] transition-all active:scale-95"
+              style={
+                type === key
+                  ? { background: 'var(--accent)', color: 'var(--bg)' }
+                  : { background: 'var(--surface)', color: 'var(--fg-2)', border: '1px solid var(--border)' }
+              }
+            >
+              <Icon size={17} />
+              <span className="text-[11px] font-semibold">{label}</span>
+            </button>
+          ))}
         </div>
 
-        {/* Date + Activity row */}
+        {/* Date + Activity */}
         <div className="flex gap-2 mb-3">
           <input
             type="date"
-            className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
             value={date}
             onChange={(e) => setDate(e.target.value)}
+            style={{ flex: 1 }}
           />
           <input
-            className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-            placeholder="Aktivitaet / Notiz"
+            placeholder="Aktivität / Notiz"
             value={activity}
             onChange={(e) => setActivity(e.target.value)}
+            style={{ flex: 1 }}
           />
         </div>
 
-        {/* Save button */}
+        {/* Save */}
         <button
           onClick={handleSave}
-          disabled={selectedIds.size === 0}
-          className="w-full py-3 rounded-xl bg-indigo-600 text-white font-semibold text-sm disabled:opacity-40 active:scale-[0.98] transition-transform"
+          className="btn-primary"
+          style={
+            selectedIds.size === 0
+              ? { opacity: 0.35, pointerEvents: 'none' }
+              : {}
+          }
         >
           {selectedIds.size === 0
-            ? 'Personen auswaehlen'
+            ? 'Personen auswählen'
             : `${selectedIds.size} ${selectedIds.size === 1 ? 'Person' : 'Personen'} eintragen`}
         </button>
       </div>
     </div>
+  );
+}
+
+function Chip({
+  children,
+  active,
+  color,
+  onClick,
+}: {
+  children: React.ReactNode;
+  active: boolean;
+  color?: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      className="flex-shrink-0 text-[13px] font-medium px-3.5 py-1.5 rounded-full transition-all active:scale-95"
+      style={
+        active
+          ? {
+              background: color ? `${color}28` : 'var(--accent)',
+              color: color ?? 'var(--bg)',
+              border: `1px solid ${color ?? 'var(--accent)'}`,
+            }
+          : {
+              background: 'var(--surface-2)',
+              color: 'var(--fg-2)',
+              border: '1px solid transparent',
+            }
+      }
+    >
+      {children}
+    </button>
   );
 }
