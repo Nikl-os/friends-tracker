@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Users } from 'lucide-react';
 import { useStore } from '../lib/store';
-import { getScore } from '../lib/score';
+import { getScore, getSortScore } from '../lib/score';
 import PersonCard from '../components/PersonCard';
 import Modal from '../components/Modal';
 import PersonForm from '../components/PersonForm';
@@ -16,7 +16,7 @@ export default function Home() {
     : persons;
 
   const sorted = [...filtered].sort(
-    (a, b) => getScore(b, meetings) - getScore(a, meetings)
+    (a, b) => getSortScore(b, meetings) - getSortScore(a, meetings)
   );
 
   const overdueCount = persons.filter(

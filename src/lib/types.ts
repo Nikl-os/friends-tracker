@@ -12,6 +12,7 @@ export type Person = {
   groupIds: string[];
   rhythmDays: number;
   birthday?: string; // "MM-DD"
+  closeness?: number; // 1–10, wie eng die Beziehung ist
 };
 
 export type MeetingType = 'getroffen' | 'telefoniert' | 'geschrieben';
@@ -22,6 +23,7 @@ export type Meeting = {
   personIds: string[];
   type: MeetingType;
   activity?: string;
+  depth?: number; // 1–10, Intensität/Tiefe des Treffens
 };
 
 export type AppData = {

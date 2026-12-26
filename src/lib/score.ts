@@ -15,12 +15,30 @@ export function getDaysSince(meeting: Meeting | null): number | null {
   return differenceInDays(new Date(), parseISO(meeting.date));
 }
 
+/**
+ * Base score – bestimmt grün/gelb/rot.
+ * Tiefe des letzten Treffens verlängert, wie lange es "hält":
+ *   depth 5 (Standard) = 1×, depth 10 = 2×, depth 1 = 0,2×
+ */
 export function getScore(person: Person, meetings: Meeting[]): number {
   const last = getLastMeeting(person, meetings);
   const days = getDaysSince(last);
   if (days === null) return Infinity;
   if (person.rhythmDays <= 0) return Infinity;
-  return days / person.rhythmDays;
+  const depthFactor = last?.depth ? last.depth / 5 : 1;
+  return days / (person.rhythmDays * depthFactor);
+}
+
+/**
+ * Sort-Score – bestimmt die Reihenfolge in der Liste.
+ * Enge Freunde (hohe closeness) erscheinen weiter oben.
+ *   closeness 5 (Standard) = 1×, closeness 10 = 2×, closeness 1 = 0,2×
+ */
+export function getSortScore(person: Person, meetings: Meeting[]): number {
+  const base = getScore(person, meetings);
+  if (!isFinite(base)) return Infinity;
+  const closeness = person.closeness ?? 5;
+  return base * (closeness / 5);
 }
 
 export function getScoreColor(score: number): ScoreColor {

@@ -5,6 +5,7 @@ import { useStore } from '../lib/store';
 import type { MeetingType } from '../lib/types';
 import { todayISO } from '../lib/utils';
 import { getScore, getScoreColor } from '../lib/score';
+import ScalePicker from '../components/ScalePicker';
 
 const TYPES: { key: MeetingType; label: string; Icon: React.ElementType }[] = [
   { key: 'getroffen',  label: 'Getroffen',  Icon: Handshake },
@@ -26,6 +27,7 @@ export default function Log() {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [date, setDate] = useState(todayISO());
   const [type, setType] = useState<MeetingType>('getroffen');
+  const [depth, setDepth] = useState(5);
   const [activity, setActivity] = useState('');
 
   const filtered = filterGroupId
@@ -51,6 +53,7 @@ export default function Log() {
       date,
       personIds: Array.from(selectedIds),
       type,
+      depth,
       activity: activity.trim() || undefined,
     });
     navigate('/');
@@ -185,6 +188,19 @@ export default function Log() {
               <span className="text-[11px] font-semibold">{label}</span>
             </button>
           ))}
+        </div>
+
+        {/* Depth */}
+        <div className="mb-3">
+          <p className="text-[12px] font-medium mb-1.5" style={{ color: 'var(--fg-3)' }}>
+            Wie intensiv war der Kontakt?
+          </p>
+          <ScalePicker
+            value={depth}
+            onChange={setDepth}
+            lowLabel="Kurz / oberflächlich"
+            highLabel="Tief / intensiv"
+          />
         </div>
 
         {/* Date + Activity */}

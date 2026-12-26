@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Person, Group } from '../lib/types';
 import { GROUP_COLOR_PRESETS } from '../lib/types';
+import ScalePicker from './ScalePicker';
 
 interface PersonFormProps {
   initial?: Partial<Person>;
@@ -15,6 +16,7 @@ export default function PersonForm({ initial, groups, onSave }: PersonFormProps)
   const [groupIds, setGroupIds] = useState<string[]>(initial?.groupIds ?? []);
   const [rhythmDays, setRhythmDays] = useState(String(initial?.rhythmDays ?? 30));
   const [birthday, setBirthday] = useState(initial?.birthday ?? '');
+  const [closeness, setCloseness] = useState(initial?.closeness ?? 5);
   const [nameError, setNameError] = useState(false);
 
   function toggleGroup(id: string) {
@@ -32,6 +34,7 @@ export default function PersonForm({ initial, groups, onSave }: PersonFormProps)
       groupIds,
       rhythmDays: isNaN(days) || days < 1 ? 30 : days,
       birthday: birthday.trim() || undefined,
+      closeness,
     });
   }
 
@@ -91,6 +94,17 @@ export default function PersonForm({ initial, groups, onSave }: PersonFormProps)
           </div>
         </div>
       )}
+
+      {/* Closeness */}
+      <div>
+        <label className="label">Wie eng seid ihr? (Nähe)</label>
+        <ScalePicker
+          value={closeness}
+          onChange={setCloseness}
+          lowLabel="Sporadisch bekannt"
+          highLabel="Sehr enger Freund"
+        />
+      </div>
 
       {/* Birthday */}
       <div>

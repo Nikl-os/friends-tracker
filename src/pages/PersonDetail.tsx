@@ -7,17 +7,34 @@ import { useStore } from '../lib/store';
 import {
   getScore,
   getScoreColor,
-  SCORE_BG,
-  SCORE_TEXT,
   getDaysSince,
   getLastMeeting,
   formatDaysAgo,
   isBirthdayToday,
 } from '../lib/score';
 import { MEETING_TYPE_LABELS } from '../lib/types';
-import GroupChip from '../components/GroupChip';
 import Modal from '../components/Modal';
 import PersonForm from '../components/PersonForm';
+
+const STATUS_COLOR: Record<string, string> = {
+  green:  'var(--green)',
+  yellow: 'var(--yellow)',
+  red:    'var(--red)',
+};
+
+function DepthDots({ depth }: { depth: number }) {
+  return (
+    <div className="flex gap-0.5 items-center">
+      {Array.from({ length: 10 }, (_, i) => (
+        <div
+          key={i}
+          className="w-1.5 h-1.5 rounded-full"
+          style={{ background: i < depth ? 'var(--fg-2)' : 'var(--border-strong)' }}
+        />
+      ))}
+    </div>
+  );
+}
 
 export default function PersonDetail() {
   const { id } = useParams<{ id: string }>();
@@ -30,21 +47,30 @@ export default function PersonDetail() {
   const person = persons.find((p) => p.id === id);
   if (!person) {
     return (
-      <div className="flex flex-col items-center justify-center h-screen">
-        <p className="text-gray-400">Person nicht gefunden</p>
-        <button onClick={() => navigate('/')} className="mt-3 text-indigo-600 text-sm">
-          Zurueck zur Startseite
+      <div
+        className="flex flex-col items-center justify-center h-screen"
+        style={{ background: 'var(--bg)' }}
+      >
+        <p style={{ color: 'var(--fg-3)' }}>Person nicht gefunden</p>
+        <button
+          onClick={() => navigate('/')}
+          className="mt-3 text-[15px]"
+          style={{ color: 'var(--accent)' }}
+        >
+          Zur Startseite
         </button>
       </div>
     );
   }
 
   const score = getScore(person, meetings);
-  const color = getScoreColor(score);
+  const colorKey = getScoreColor(score);
+  const statusColor = STATUS_COLOR[colorKey];
   const lastMeeting = getLastMeeting(person, meetings);
   const days = getDaysSince(lastMeeting);
   const birthday = isBirthdayToday(person.birthday);
   const personGroups = groups.filter((g) => person.groupIds.includes(g.id));
+  const closeness = person.closeness ?? 5;
 
   const personMeetings = meetings
     .filter((m) => m.personIds.includes(person.id))
@@ -56,66 +82,112 @@ export default function PersonDetail() {
   }
 
   return (
-    <div className="pb-nav">
-      {/* Header */}
-      <div className="bg-white border-b border-gray-100 px-4 pt-12 pb-4">
-        <div className="flex items-center gap-3 mb-4">
-          <button onClick={() => navigate(-1)} className="p-1.5 -ml-1.5 text-gray-500">
+    <div className="mb-nav" style={{ background: 'var(--bg)', paddingTop: 'max(env(safe-area-inset-top), 52px)' }}>
+
+      {/* ── Header ── */}
+      <div className="px-5 pb-5" style={{ borderBottom: '1px solid var(--border)' }}>
+        {/* Nav row */}
+        <div className="flex items-center gap-2 mb-5">
+          <button
+            onClick={() => navigate(-1)}
+            className="p-1.5 -ml-1.5 transition-opacity active:opacity-60"
+            style={{ color: 'var(--fg-2)' }}
+          >
             <ArrowLeft size={22} />
           </button>
-          <h1 className="text-xl font-bold text-gray-900 flex-1 truncate">{person.name}</h1>
-          <button onClick={() => setShowEdit(true)} className="p-1.5 text-gray-500">
-            <Pencil size={18} />
+          <div className="flex-1" />
+          <button
+            onClick={() => setShowEdit(true)}
+            className="text-[15px] font-medium transition-opacity active:opacity-60"
+            style={{ color: 'var(--accent)' }}
+          >
+            Bearbeiten
           </button>
-          <button onClick={() => setConfirmDelete(true)} className="p-1.5 text-red-400">
+          <button
+            onClick={() => setConfirmDelete(true)}
+            className="text-[15px] font-medium transition-opacity active:opacity-60"
+            style={{ color: 'var(--red)' }}
+          >
             <Trash2 size={18} />
           </button>
         </div>
 
-        {/* Score summary */}
-        <div className="flex items-center gap-3">
-          <div className={`w-3 h-3 rounded-full flex-shrink-0 ${SCORE_BG[color]}`} />
-          <span className={`text-sm font-medium ${SCORE_TEXT[color]}`}>
-            {formatDaysAgo(days)}
-          </span>
-          <span className="text-sm text-gray-400">
-            Ziel: alle {person.rhythmDays} Tage
-          </span>
-          {birthday && <Cake size={16} className="text-pink-500" />}
-        </div>
-
-        {/* Groups */}
-        {personGroups.length > 0 && (
-          <div className="flex flex-wrap gap-1.5 mt-3">
-            {personGroups.map((g) => (
-              <GroupChip key={g.id} group={g} />
-            ))}
-          </div>
-        )}
-
-        {/* Info rows */}
-        {(person.birthday || person.note) && (
-          <div className="mt-3 flex flex-col gap-1">
-            {person.birthday && (
-              <p className="text-sm text-gray-500">
-                Geburtstag: {person.birthday}
+        {/* Name + status */}
+        <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <h1 className="text-[28px] font-bold leading-tight truncate" style={{ color: 'var(--fg)' }}>
+                {person.name}
+              </h1>
+              {birthday && <Cake size={18} style={{ color: '#FF375F', flexShrink: 0 }} />}
+            </div>
+            {personGroups.length > 0 && (
+              <p className="text-[14px] mt-0.5" style={{ color: 'var(--fg-2)' }}>
+                {personGroups.map((g) => `${g.emoji} ${g.name}`).join(' · ')}
               </p>
             )}
-            {person.note && (
-              <p className="text-sm text-gray-500 italic">{person.note}</p>
-            )}
           </div>
+
+          {/* Days */}
+          <div className="text-right flex-shrink-0">
+            <p className="text-[40px] font-bold leading-none tabular-nums" style={{ color: statusColor }}>
+              {days === null ? '–' : days}
+            </p>
+            <p className="text-[11px] uppercase tracking-widest mt-0.5" style={{ color: 'var(--fg-3)' }}>
+              {days === null ? 'nie' : days === 1 ? 'tag' : 'tage'}
+            </p>
+          </div>
+        </div>
+
+        {/* Meta row */}
+        <div className="flex flex-wrap gap-x-5 gap-y-2 mt-4">
+          <div>
+            <p className="text-[11px] uppercase tracking-wide mb-0.5" style={{ color: 'var(--fg-3)' }}>
+              Rhythmus
+            </p>
+            <p className="text-[15px] font-semibold" style={{ color: 'var(--fg)' }}>
+              alle {person.rhythmDays} Tage
+            </p>
+          </div>
+
+          <div>
+            <p className="text-[11px] uppercase tracking-wide mb-0.5" style={{ color: 'var(--fg-3)' }}>
+              Nähe
+            </p>
+            <p className="text-[15px] font-semibold" style={{ color: 'var(--fg)' }}>
+              {closeness}/10
+            </p>
+          </div>
+
+          {person.birthday && (
+            <div>
+              <p className="text-[11px] uppercase tracking-wide mb-0.5" style={{ color: 'var(--fg-3)' }}>
+                Geburtstag
+              </p>
+              <p className="text-[15px] font-semibold" style={{ color: 'var(--fg)' }}>
+                {person.birthday}
+              </p>
+            </div>
+          )}
+        </div>
+
+        {person.note && (
+          <p className="text-[14px] mt-3 italic" style={{ color: 'var(--fg-2)' }}>
+            {person.note}
+          </p>
         )}
       </div>
 
-      {/* Meeting history */}
-      <div className="px-4 py-4">
-        <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-3">
-          Verlauf ({personMeetings.length})
-        </h2>
+      {/* ── Meeting history ── */}
+      <div className="px-5 py-4">
+        <p className="text-[12px] font-semibold uppercase tracking-widest mb-3" style={{ color: 'var(--fg-3)' }}>
+          Verlauf · {personMeetings.length} Einträge
+        </p>
 
         {personMeetings.length === 0 ? (
-          <p className="text-gray-400 text-sm py-6 text-center">Noch kein Kontakt eingetragen</p>
+          <p className="text-[15px] py-6 text-center" style={{ color: 'var(--fg-3)' }}>
+            Noch kein Kontakt eingetragen
+          </p>
         ) : (
           <div className="flex flex-col gap-2">
             {personMeetings.map((m) => {
@@ -127,29 +199,46 @@ export default function PersonDetail() {
               return (
                 <div
                   key={m.id}
-                  className="bg-white rounded-xl border border-gray-100 shadow-sm px-4 py-3 flex items-start justify-between gap-2"
+                  className="card px-4 py-3 flex items-start gap-3"
                 >
-                  <div className="min-w-0">
+                  <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-sm font-medium text-gray-900">
+                      <span className="text-[15px] font-semibold" style={{ color: 'var(--fg)' }}>
                         {format(parseISO(m.date), 'dd. MMM yyyy', { locale: de })}
                       </span>
-                      <span className="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">
+                      <span
+                        className="text-[12px] font-medium px-2 py-0.5 rounded-full"
+                        style={{ background: 'var(--surface-2)', color: 'var(--fg-2)' }}
+                      >
                         {MEETING_TYPE_LABELS[m.type]}
                       </span>
                     </div>
+
+                    {m.depth !== undefined && (
+                      <div className="flex items-center gap-2 mt-1.5">
+                        <DepthDots depth={m.depth} />
+                        <span className="text-[12px]" style={{ color: 'var(--fg-3)' }}>
+                          Tiefe {m.depth}/10
+                        </span>
+                      </div>
+                    )}
+
                     {m.activity && (
-                      <p className="text-sm text-gray-500 mt-0.5">{m.activity}</p>
+                      <p className="text-[13px] mt-1" style={{ color: 'var(--fg-2)' }}>
+                        {m.activity}
+                      </p>
                     )}
                     {others.length > 0 && (
-                      <p className="text-xs text-gray-400 mt-0.5">
+                      <p className="text-[12px] mt-0.5" style={{ color: 'var(--fg-3)' }}>
                         auch: {others.join(', ')}
                       </p>
                     )}
                   </div>
+
                   <button
                     onClick={() => deleteMeeting(m.id)}
-                    className="text-gray-300 hover:text-red-400 flex-shrink-0 mt-0.5"
+                    className="flex-shrink-0 p-1 transition-opacity active:opacity-60 mt-0.5"
+                    style={{ color: 'var(--fg-3)' }}
                   >
                     <Trash2 size={16} />
                   </button>
@@ -166,10 +255,7 @@ export default function PersonDetail() {
           <PersonForm
             initial={person}
             groups={groups}
-            onSave={(data) => {
-              updatePerson(person.id, data);
-              setShowEdit(false);
-            }}
+            onSave={(data) => { updatePerson(person.id, data); setShowEdit(false); }}
             onCancel={() => setShowEdit(false)}
           />
         </Modal>
@@ -177,23 +263,20 @@ export default function PersonDetail() {
 
       {/* Delete confirmation */}
       {confirmDelete && (
-        <Modal title="Person loeschen?" onClose={() => setConfirmDelete(false)}>
-          <p className="text-sm text-gray-600 mb-4">
-            {person.name} und alle zugehoerigen Eintraege werden geloescht. Dieser Schritt
-            kann nicht rueckgaengig gemacht werden.
+        <Modal title="Person löschen?" onClose={() => setConfirmDelete(false)}>
+          <p className="text-[15px] mb-5" style={{ color: 'var(--fg-2)' }}>
+            {person.name} und alle Einträge werden unwiderruflich gelöscht.
           </p>
           <div className="flex gap-3">
-            <button
-              onClick={() => setConfirmDelete(false)}
-              className="flex-1 py-2.5 rounded-xl border border-gray-300 text-sm font-medium text-gray-700"
-            >
+            <button onClick={() => setConfirmDelete(false)} className="btn-ghost flex-1">
               Abbrechen
             </button>
             <button
               onClick={handleDelete}
-              className="flex-1 py-2.5 rounded-xl bg-red-500 text-white text-sm font-medium"
+              className="flex-1 btn-primary"
+              style={{ background: 'var(--red)', color: '#fff' }}
             >
-              Loeschen
+              Löschen
             </button>
           </div>
         </Modal>
